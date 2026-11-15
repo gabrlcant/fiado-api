@@ -51,4 +51,46 @@ public class ClienteService {
         cliente.setTentativasFalhasPin(0);
         return clienteRepository.save(cliente);
     }
+
+    public void validarPin(Long id, String pinDigitado){
+        Cliente cliente = buscarPorId(id);
+        if(cliente.getStatus() == StatusCliente.BLOQUEADO){
+            throw new IllegalStateException("O cliente está bloqueado devido a 3 tentativas falhas de PIN, solicite o desbloqueio ao administrador.");
+        }
+        if(cliente.getStatus() != StatusCliente.ATIVO){
+            throw new IllegalStateException("O cliente ainda não está ativo, defina o PIN primeiro.");
+        }
+
+        if(cliente.getPinAtual().equals(pinDigitado)){
+            cliente.setTentativasFalhasPin(0);
+            clienteRepository.save(cliente);
+        }else {
+            int tentativas = cliente.getTentativasFalhasPin() + 1;
+            cliente.setTentativasFalhasPin(tentativas);
+            
+            if(tentativas < 3){
+               throw new IllegalArgumentException("PIN incorreto. Tentativa " + tentativas + " de 3.");
+            }else{
+                 cliente.setStatus(StatusCliente.BLOQUEADO);
+                clienteRepository.save(cliente);
+                throw new IllegalStateException("O cliente foi bloqueado devido a 3 tentativas falhas de PIN, solicite o desbloqueio ao administrador.");
+            }
+        }
+    }
+
+    public Cliente desbloquearCliente(Long id){
+        Cliente cliente = buscarPorId(id);
+        if(cliente.getStatus() != StatusCliente.BLOQUEADO){
+            throw new IllegalStateException("O cliente não está bloqueado.");
+        }else{
+            cliente.setPinAnterior(cliente.getPinAtual());
+            cliente.setPinAtual(null);
+            cliente.setStatus(StatusCliente.PENDENTE_PIN);
+            cliente.setTentativasFalhasPin(0);
+            clienteRepository.save(cliente);
+            return cliente;
+        }
+    }
+
+
 }
