@@ -19,9 +19,17 @@ Substituir o controle manual em papel por um fluxo simples, seguro e com minimiz
 ## Tecnologias
 
 - **Java 21 (LTS)**
-- **Spring Boot** (Spring Web, Spring Data JPA, Validation)
-- **H2 Database** (ambiente inicial de desenvolvimento)
+- **Spring Boot 4.1.2** (Spring Web MVC, Spring Data JPA / Hibernate, Validation, Actuator)
+- **H2 Database** (banco em memória para ambiente de desenvolvimento)
 - **Maven**
+
+## Arquitetura do Projeto
+
+O projeto segue a arquitetura em camadas no pacote base `com.mercearia.fiado_api`:
+- **`model`**: Entidades JPA (`Cliente`, `Notinha`, `ItemNotinha`) e enums de estado (`StatusCliente`, `StatusNotinha`).
+- **`repository`**: Interfaces de persistência com Spring Data JPA (`JpaRepository`).
+- **`service`**: Regras de negócio (validação de PIN, controle de 3 tentativas, bloqueio/desbloqueio, cálculo de valores).
+- **`controller`**: Endpoints REST (`@RestController`) e contratos de entrada/saída (DTOs).
 
 ## Como executar localmente
 
@@ -32,10 +40,10 @@ Substituir o controle manual em papel por um fluxo simples, seguro e com minimiz
 ### Passos
 ```bash
 # Clonar o repositório
-git clone <URL_DO_SEU_REPOSITORIO>
+git clone https://github.com/gabrlcant/fiado-api.git
 
 # Entrar na pasta do projeto
-cd <NOME_DA_PASTA>
+cd fiado-api
 
 # Executar a aplicação
 ./mvnw spring-boot:run
@@ -48,10 +56,20 @@ No Windows (PowerShell/CMD):
 
 A aplicação iniciará por padrão em `http://localhost:8080`.
 
-## Roadmap de Desenvolvimento
+### Console do Banco H2 (Desenvolvimento)
+Com a aplicação em execução, acesse `http://localhost:8080/h2-console`:
+- **JDBC URL:** `jdbc:h2:mem:fiadodb`
+- **User Name:** `sa`
+- **Password:** *(em branco)*
 
-- [x] Estrutura inicial do projeto (Spring Initializr + Git)
-- [ ] Modelagem das entidades (`Cliente`, `Notinha`, `ItemNotinha`) e persistência com H2
-- [ ] Fluxo de cadastro de PIN, criação e confirmação de notinhas
-- [ ] Tratamento global de exceções e testes automatizados
-- [ ] Autenticação e autorização por papéis (`ADMIN` e `CLIENTE`) com Spring Security
+## Roadmap / Backlog de Issues
+
+- [x] **Issue #1:** Estrutura inicial do projeto (Spring Boot 4 + Java 21 + Git Flow com `main` e `develop`)
+- [x] **Issue #2:** Configuração do H2 em memória e implementação da entidade `Cliente` e enum `StatusCliente`
+- [ ] **Issue #3:** Criar interface `ClienteRepository` com Spring Data JPA
+- [ ] **Issue #4:** Implementar camada `ClienteService` (cadastro de cliente, definição de PIN de 6 dígitos com confirmação, bloqueio após 3 falhas e desbloqueio exigindo novo PIN)
+- [ ] **Issue #5:** Implementar `ClienteController` e DTOs com Bean Validation
+- [ ] **Issue #6:** Modelar entidades `Notinha`, `ItemNotinha` e enum `StatusNotinha` (uso de `BigDecimal`) + `NotinhaRepository`
+- [ ] **Issue #7:** Implementar `NotinhaService` e `NotinhaController` (criação de notinha, confirmação por PIN do cliente, pagamento e cancelamento)
+- [ ] **Issue #8:** Tratamento global de exceções (`@RestControllerAdvice`) e testes automatizados
+- [ ] **Issue #9:** Autenticação e autorização por papéis (`ADMIN` e `CLIENTE`) com Spring Security
