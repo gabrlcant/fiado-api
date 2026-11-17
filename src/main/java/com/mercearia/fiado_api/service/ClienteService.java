@@ -69,7 +69,9 @@ public class ClienteService {
             cliente.setTentativasFalhasPin(tentativas);
             
             if(tentativas < 3){
-               throw new IllegalArgumentException("PIN incorreto. Tentativa " + tentativas + " de 3.");
+                clienteRepository.save(cliente);
+                throw new IllegalArgumentException("PIN incorreto. Tentativa " + tentativas + " de 3.");
+               
             }else{
                  cliente.setStatus(StatusCliente.BLOQUEADO);
                 clienteRepository.save(cliente);
