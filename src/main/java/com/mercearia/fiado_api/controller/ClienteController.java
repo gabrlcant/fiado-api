@@ -1,13 +1,19 @@
 package com.mercearia.fiado_api.controller;
 import java.util.List;
-import com.mercearia.fiado_api.service.ClienteService;
-import com.mercearia.fiado_api.model.Cliente;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RequestMapping;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import com.mercearia.fiado_api.dto.ClienteRequestDTO;
+import com.mercearia.fiado_api.dto.ClienteResponseDTO;
+import com.mercearia.fiado_api.dto.DefinirPINDTO;
+import com.mercearia.fiado_api.dto.ValidarPINDTO;
+import com.mercearia.fiado_api.service.ClienteService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/clientes")
@@ -22,34 +28,34 @@ public class ClienteController {
     }
 
     @GetMapping
-    public List<Cliente> listarTodosClientes(){
-        return clienteService.listarTodosClientes();
+    public List<ClienteResponseDTO> listarTodosClientes(){
+        return clienteService.listarTodosClientes().stream().map(ClienteResponseDTO::new).toList();
     }
 
     @GetMapping("/{id}")
-    public Cliente buscarPorId(@PathVariable Long id){
-        return clienteService.buscarPorId(id);
+    public ClienteResponseDTO buscarPorId(@PathVariable Long id){
+        return new ClienteResponseDTO(clienteService.buscarPorId(id));
     }
 
     @PostMapping
-    public Cliente cadastrarCliente(@RequestParam String nome){
-        return clienteService.cadastrarCliente(nome);
+    public ClienteResponseDTO cadastrarCliente(@Valid @RequestBody ClienteRequestDTO dto) {
+        return new ClienteResponseDTO(clienteService.cadastrarCliente(dto.nome()));
     }
     
     @PostMapping("/{id}/definir-pin")
-    public Cliente definirPin(@PathVariable Long id, @RequestParam String pin, @RequestParam String confirmacaoPin){
-        return clienteService.definirPin(id, pin, confirmacaoPin);
+    public ClienteResponseDTO definirPin(@PathVariable Long id, @Valid @RequestBody DefinirPINDTO dto) {
+        return new ClienteResponseDTO(clienteService.definirPin(id, dto.pin(), dto.confirmacaoPin()));
     }
 
     @PostMapping("/{id}/validar-pin")
-    public String validarPin(@PathVariable Long id, @RequestParam String pinDigitado){ 
-        clienteService.validarPin(id, pinDigitado);
+    public String validarPin(@PathVariable Long id, @Valid @RequestBody ValidarPINDTO dto){
+        clienteService.validarPin(id, dto.pinDigitado());
         return "PIN validado com sucesso.";
     }
 
     @PostMapping("/{id}/desbloquear-pin")
-    public Cliente desbloquearPin(@PathVariable Long id) {
-        return clienteService.desbloquearCliente(id);
+    public ClienteResponseDTO desbloquearPin(@PathVariable Long id) {
+        return new ClienteResponseDTO(clienteService.desbloquearCliente(id));
     }
     
 }
