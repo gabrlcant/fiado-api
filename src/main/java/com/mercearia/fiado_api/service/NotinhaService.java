@@ -40,8 +40,8 @@ public class NotinhaService {
         return notinhaRepository.findByClienteId(clienteID);
     }
 
-    public List<Notinha> listarTodas(Long clienteId){
-        return notinhaRepository.findByClienteId(clienteId);
+    public List<Notinha> listarTodas(){
+        return notinhaRepository.findAll();
     }
 
 
