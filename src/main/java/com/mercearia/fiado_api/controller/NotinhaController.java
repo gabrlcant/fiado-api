@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mercearia.fiado_api.dto.CriarNotinhaDTO;
 import com.mercearia.fiado_api.dto.ItemNotinhaDTO;
 import com.mercearia.fiado_api.dto.NotinhaResponse;
+import com.mercearia.fiado_api.dto.PagamentoIntegralResponse;
 import com.mercearia.fiado_api.dto.ValidarPINDTO;
 import com.mercearia.fiado_api.model.ItemNotinha;
 import com.mercearia.fiado_api.service.NotinhaService;
@@ -55,6 +56,11 @@ public class NotinhaController{
     @PostMapping("/{id}/pagar")
     public NotinhaResponse pagarNotinha(@PathVariable Long id){
         return new NotinhaResponse(notinhaService.pagarNotinha(id));
+    }
+
+    @PostMapping("/cliente/{clienteId}/pagar")
+    public PagamentoIntegralResponse pagarTodasDoCliente(@PathVariable Long clienteId) {
+        return notinhaService.pagarTodasNotinhasDoCliente(clienteId);
     }
 
     @PostMapping("/{id}/cancelar")
