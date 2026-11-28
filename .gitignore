@@ -31,3 +31,39 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Local tools and generated presentations ###
+/presentation/
+/.github/modernize/
+*.mp4
+*.mov
+*.webm
+*.avi
+*.mkv
+*.wav
+*.mp3
+
+### Frontend dependencies, builds and test artifacts ###
+node_modules/
+coverage/
+test-results/
+playwright-report/
+.cache/
+*.log
+
+### Local configuration and credentials ###
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+### Local database and operating system files ###
+*.mv.db
+*.trace.db
+.DS_Store
+Thumbs.db
+Desktop.ini

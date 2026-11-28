@@ -1,75 +1,221 @@
-# Mercearia Fiado API (`fiado-api`)
+﻿# Fiado API
 
-API REST em desenvolvimento para gerenciamento de contas fiadas ("notinhas") de uma mercearia de bairro, utilizando Java e Spring Boot.
+**O caderno de fiado da mercearia, agora digital.**
 
-## Objetivo do Projeto
+Projeto de estudo que reúne uma API REST em Java/Spring Boot e uma interface web
+em português para registrar clientes, compras fiadas e pagamentos de uma mercearia
+de bairro. O foco é transformar uma rotina real em regras de negócio claras.
 
-Substituir o controle manual em papel por um fluxo simples, seguro e com minimização de dados (LGPD):
-- **Admin (Dono da Mercearia):** cadastra clientes apenas com ID único e nome, monta notinhas individuais por compra (descrição do produto, quantidade e valor do dia), registra pagamentos e desbloqueia clientes quando necessário.
-- **Cliente:** define seu próprio PIN de 6 dígitos no primeiro acesso e utiliza esse PIN para confirmar o recebimento dos produtos da notinha.
+![Visão geral do Fiado, com saldo a receber, notinhas e pendências](docs/images/dashboard.png)
 
-## Regras de Negócio Principais
+*Interface real com dados fictícios de demonstração. Nenhum desses clientes é
+inserido automaticamente no banco.*
 
-- **Privacidade (LGPD):** clientes são identificados por ID único e nome, sem exigência de CPF.
-- **Cadastro de PIN:** após criado pelo Admin (`PENDENTE_PIN`), o cliente cadastra e confirma seu PIN de 6 dígitos para ativar a conta (`ATIVO`).
-- **Segurança contra tentativas:** ao confirmar uma notinha, o cliente possui até 3 tentativas. Na 3ª falha consecutiva, a conta é bloqueada (`BLOQUEADO`). Se acertar antes do bloqueio, o contador de falhas é zerado.
-- **Desbloqueio:** apenas o Admin pode desbloquear um cliente, exigindo que o cliente cadastre um novo PIN diferente do anterior.
-- **Ciclo de vida da Notinha:** `AGUARDANDO_CONFIRMACAO` → `CONFIRMADA` → `PAGA` (ou `CANCELADA` antes da confirmação).
+## O que o projeto faz
+
+- Cadastra clientes com ID e nome, sem exigir CPF, telefone ou endereço.
+- Permite que o próprio cliente defina e confirme um PIN de seis dígitos.
+- Registra notinhas com descrição, quantidade e preço unitário de cada produto.
+- Confirma o recebimento dos produtos mediante o PIN do cliente.
+- Bloqueia o cadastro após três erros consecutivos de PIN; um acerto zera o contador.
+- Desbloqueia o cliente, exigindo um novo PIN diferente do anterior.
+- Registra pagamento integral por notinha ou quitação conjunta da conta do cliente.
+- Permite cancelar uma compra enquanto ela ainda aguarda confirmação.
+- Oferece no web busca, filtros, histórico por cliente, indicadores e exportação CSV.
+
+Os valores monetários do backend usam `BigDecimal`. O saldo a receber considera
+apenas compras confirmadas; valores aguardando PIN são apresentados separadamente.
+Os indicadores do web usam todo o histórico disponível, sem recorte por período.
+
+## Regras do caderno
+
+| Cadastro do cliente | Significado |
+| --- | --- |
+| `PENDENTE_PIN` | Cadastro criado ou desbloqueado, aguardando um novo PIN |
+| `ATIVO` | Pode registrar e confirmar novas compras |
+| `BLOQUEADO` | Três tentativas consecutivas de PIN incorreto |
+
+| Situação da notinha | Próxima operação permitida |
+| --- | --- |
+| `AGUARDANDO_CONFIRMACAO` | Confirmar com PIN ou cancelar |
+| `CONFIRMADA` | Registrar o pagamento integral |
+| `PAGA` | Consultar o histórico |
+| `CANCELADA` | Consultar o histórico |
+
+O pagamento registra um valor já recebido pela mercearia. Não há integração
+bancária, pagamento parcial, estorno ou vencimento de notinhas.
 
 ## Tecnologias
 
-- **Java 21 (LTS)**
-- **Spring Boot 4.1.2** (Spring Web MVC, Spring Data JPA / Hibernate, Validation, Actuator)
-- **H2 Database** (banco em memória para ambiente de desenvolvimento)
-- **Maven**
+| Parte | Tecnologias |
+| --- | --- |
+| Backend | Java 21, Spring Boot 4.1.2, Spring MVC, Jakarta Bean Validation |
+| Persistência | Spring Data JPA / Hibernate, H2 em memória |
+| Web | HTML, CSS e JavaScript com módulos nativos |
+| Servidor do web | Node.js 22 ou superior, sem dependências de execução |
+| Testes | JUnit, Spring Boot Test, H2, Node Test Runner e Playwright |
+| Organização | Maven Wrapper, Git e GitHub Issues |
 
-## Arquitetura do Projeto
+## Como executar
 
-O projeto segue a arquitetura em camadas no pacote base `com.mercearia.fiado_api`:
-- **`model`**: Entidades JPA (`Cliente`, `Notinha`, `ItemNotinha`) e enums de estado (`StatusCliente`, `StatusNotinha`).
-- **`repository`**: Interfaces de persistência com Spring Data JPA (`JpaRepository`).
-- **`service`**: Regras de negócio (validação de PIN, controle de 3 tentativas, bloqueio/desbloqueio, cálculo de valores).
-- **`controller`**: Endpoints REST (`@RestController`) e contratos de entrada/saída (DTOs).
+Pré-requisitos: **JDK 21** e **Node.js 22+**. O Maven Wrapper acompanha o projeto.
 
-## Como executar localmente
-
-### Pré-requisitos
-- JDK 21 instalado
-- Maven (ou utilizar o wrapper `./mvnw` / `mvnw.cmd` incluso no projeto)
-
-### Passos
 ```bash
-# Clonar o repositório
 git clone https://github.com/gabrlcant/fiado-api.git
-
-# Entrar na pasta do projeto
 cd fiado-api
-
-# Executar a aplicação
-./mvnw spring-boot:run
 ```
 
-No Windows (PowerShell/CMD):
+### Iniciar a API
+
+No Windows / PowerShell:
+
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-A aplicação iniciará por padrão em `http://localhost:8080`.
+No Linux / macOS:
 
-### Console do Banco H2 (Desenvolvimento)
-Com a aplicação em execução, acesse `http://localhost:8080/h2-console`:
-- **JDBC URL:** `jdbc:h2:mem:fiadodb`
-- **User Name:** `sa`
-- **Password:** *(em branco)*
+```bash
+./mvnw spring-boot:run
+```
 
-## Roadmap / Backlog de Issues
+A API atende em **http://localhost:8080**.
 
-- [x] **Issue #1:** Estrutura inicial do projeto (Spring Boot 4 + Java 21 + Git Flow com `main` e `develop`)
-- [x] **Issue #2:** Configuração do H2 em memória e implementação da entidade `Cliente` e enum `StatusCliente`
-- [ ] **Issue #3:** Criar interface `ClienteRepository` com Spring Data JPA
-- [ ] **Issue #4:** Implementar camada `ClienteService` (cadastro de cliente, definição de PIN de 6 dígitos com confirmação, bloqueio após 3 falhas e desbloqueio exigindo novo PIN)
-- [ ] **Issue #5:** Implementar `ClienteController` e DTOs com Bean Validation
-- [ ] **Issue #6:** Modelar entidades `Notinha`, `ItemNotinha` e enum `StatusNotinha` (uso de `BigDecimal`) + `NotinhaRepository`
-- [ ] **Issue #7:** Implementar `NotinhaService` e `NotinhaController` (criação de notinha, confirmação por PIN do cliente, pagamento e cancelamento)
-- [ ] **Issue #8:** Tratamento global de exceções (`@RestControllerAdvice`) e testes automatizados
-- [ ] **Issue #9:** Autenticação e autorização por papéis (`ADMIN` e `CLIENTE`) com Spring Security
+### Iniciar o web
+
+Em outro terminal, dentro do repositório:
+
+```bash
+cd web
+npm start
+```
+
+Abra **http://localhost:5173**. O servidor Node encaminha `/api/*` para a API na
+porta 8080. Não é necessário instalar dependências npm para executar a interface;
+`npm ci` é usado para instalar as ferramentas de teste.
+
+O banco começa vazio. Cadastre um cliente, defina seu PIN, registre uma notinha,
+confirme a compra com o PIN e, quando receber o valor, registre o pagamento.
+
+Configuração de portas e endereço da API: [README do web](web/README.md).
+
+### Console H2 para desenvolvimento
+
+Acesse http://localhost:8080/h2-console com os dados abaixo:
+
+| Campo | Valor |
+| --- | --- |
+| JDBC URL | `jdbc:h2:mem:fiadodb` |
+| Usuário | `sa` |
+| Senha | Em branco |
+
+**O banco é temporário: reiniciar o backend apaga os registros.**
+
+## API e quitação conjunta
+
+A [referência dos endpoints](docs/API.md) contém os contratos de clientes,
+notinhas, PIN e pagamentos, com exemplos de requisição e resposta.
+
+Para quitar todas as notinhas confirmadas de um cliente, envie uma requisição sem corpo:
+
+```http
+POST /notinhas/cliente/1/pagar
+```
+
+A operação soma as compras elegíveis com `BigDecimal`, marca todas como `PAGA`
+com a mesma data e conclui em uma única transação. Bloqueios de escrita coordenam
+pagamentos individuais e conjuntos concorrentes. A resposta inclui total pago,
+quantidade de notinhas e IDs quitados.
+
+A quitação conjunta está disponível pela API. A interface web atual apresenta
+confirmação de pagamento por notinha.
+
+## Estrutura
+
+```text
+src/main/java/com/mercearia/fiado_api/
+  controller/    Endpoints HTTP e tratamento global de exceções
+  dto/           Contratos de entrada e saída
+  model/         Entidades JPA e estados de clientes e notinhas
+  repository/    Persistência e consultas
+  service/       Regras de negócio e transações
+src/test/        Testes do backend
+web/             Interface, servidor local e testes do web
+docs/            Referência da API e imagens de demonstração
+```
+
+O backend usa injeção de dependência por construtor e separa regras de negócio,
+transporte HTTP e persistência. Os DTOs de resposta de clientes não expõem o PIN.
+As decisões visuais do frontend estão em [web/DESIGN.md](web/DESIGN.md).
+
+## Testes
+
+Backend, na raiz do projeto:
+
+```powershell
+.\mvnw.cmd test
+```
+
+No Linux / macOS, use `./mvnw test`.
+
+Web:
+
+```bash
+cd web
+npm ci
+npm run check
+npm test
+npx playwright install chromium
+npm run test:e2e -- --grep "layout|falha de conexão"
+```
+
+Os testes isolados do navegador cobrem navegação, busca, filtros, recuperação de
+conexão e telas em 375, 768, 1024 e 1440 pixels.
+
+Para executar também o ciclo de compra com a API real, mantenha uma instância de
+desenvolvimento em execução e rode `npm run test:e2e`. Esse teste **cria registros**
+com nomes de teste; use um banco descartável. Consulte [web/README.md](web/README.md).
+
+Os testes do pagamento conjunto verificam somatório, seleção por cliente e estado,
+repetição, concorrência, reversão transacional e contrato HTTP.
+
+## Estado atual e limites
+
+Este projeto é um ambiente de estudo e desenvolvimento. Os fluxos de cadastro,
+PIN, notinhas, pagamentos e a interface web estão implementados.
+
+- A autenticação e a autorização por perfis `ADMIN` e `CLIENTE` ainda não existem;
+  as operações estão disponíveis a quem alcançar a API.
+- O PIN é armazenado em texto no modelo atual. Hash de PIN e endurecimento de
+  segurança são próximos passos antes de um uso com clientes reais.
+- O H2 em memória e seu console destinam-se ao desenvolvimento.
+- As rotas atuais permitem CORS aberto. Configuração de produção, HTTPS e
+  restrição de acesso ainda precisam ser definidas.
+- A coleta reduzida de dados é uma escolha de modelagem; não representa uma
+  declaração de conformidade integral com a LGPD.
+
+Vídeos, apresentações, dependências, relatórios de teste, arquivos do editor,
+logs e configurações locais ficam fora do versionamento pelo `.gitignore`.
+Somente uma imagem de demonstração selecionada acompanha esta documentação.
+
+## A experiência de aprendizado
+
+O backend inicial nasceu de uma experiência de **14 dias**, com a IA atuando como
+professora e revisora de código. Naquela etapa, a regra era escrever o código à
+mão e usar a IA para explicações, perguntas e code review.
+
+Segundo o relato do autor, foram **oito aulas, 17 arquivos Java escritos à mão** e
+uma banca de seis questões sem consulta, com nota **8,6/10**. O aprendizado passou
+por modelagem, POO, coleções, interfaces, exceções, JPA, DTOs e arquitetura em camadas.
+
+Depois dessa etapa, a interface web, a quitação conjunta e os testes associados
+foram desenvolvidos com assistência de IA. O histórico registra a evolução do
+projeto, distinguindo o exercício inicial das melhorias posteriores.
+
+## Próximos passos
+
+- [ ] Autenticação e autorização por perfis.
+- [ ] Hash do PIN e revisão do tratamento de dados sensíveis.
+- [ ] Banco persistente e migrações.
+- [ ] Ampliar a cobertura dos fluxos de PIN e notinhas no backend.
+- [ ] Disponibilizar a quitação conjunta na interface web.
