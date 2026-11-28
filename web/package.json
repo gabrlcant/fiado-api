@@ -1,0 +1,17 @@
+{
+  "name": "fiado-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interface web independente para a Mercearia Fiado API",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check src/app.js && node --check src/api.js && node --check src/domain.js",
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0"
+  }
+}
